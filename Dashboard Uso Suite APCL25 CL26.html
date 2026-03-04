@@ -1,0 +1,579 @@
+<!doctype html>
+<html lang="es" class="h-full">
+ <head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Uso Suite Corporativa AP-CL2025- CL2026</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Gilroy:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+  <style>
+    * { font-family: 'Gilroy', sans-serif; }
+    html, body { height: 100%; width: 100%; margin: 0; padding: 0; }
+    .app-wrapper { height: 100%; width: 100%; display: flex; overflow: hidden; }
+    .main-content { flex: 1; overflow-y: auto; }
+    .edit-sidebar { width: 300px; background: white; border-left: 1px solid #e5e7eb; overflow-y: auto; box-shadow: -2px 0 8px rgba(0,0,0,0.08); transition: transform 0.3s ease; }
+    .edit-sidebar.hidden { transform: translateX(100%); position: absolute; right: 0; height: 100%; }
+    .toggle-editor-btn { position: fixed; bottom: 20px; right: 20px; width: 50px; height: 50px; border-radius: 50%; background: linear-gradient(135deg, #3b82f6 0%, #2563eb 100%); color: white; border: none; cursor: pointer; font-size: 20px; shadow: 0 4px 12px rgba(59, 130, 246, 0.4); z-index: 1000; transition: all 0.3s ease; display: none; align-items: center; justify-content: center; }
+    .toggle-editor-btn:hover { transform: scale(1.1); box-shadow: 0 6px 16px rgba(59, 130, 246, 0.6); }
+    .toggle-editor-btn.show { display: flex; }
+    .edit-sidebar.hidden ~ .toggle-editor-btn { display: flex; }
+    .edit-section { border-bottom: 1px solid #f3f4f6; }
+    .edit-section-header { padding: 10px 12px; background: linear-gradient(135deg, #f0f4ff 0%, #f9f5ff 100%); cursor: pointer; display: flex; justify-content: space-between; align-items: center; user-select: none; transition: all 0.3s ease; }
+    .edit-section-header:hover { background: linear-gradient(135deg, #e0e9ff 0%, #f3ebff 100%); }
+    .edit-section-header.active { background: linear-gradient(135deg, #dbeafe 0%, #ede9fe 100%); }
+    .edit-section-toggle { font-size: 12px; transition: transform 0.3s ease; }
+    .edit-section-toggle.active { transform: rotate(180deg); }
+    .edit-section-content { padding: 10px 12px; display: none; max-height: 0; overflow: hidden; transition: max-height 0.3s ease; }
+    .edit-section-content.active { display: block; max-height: 1000px; }
+    .edit-section-title { font-weight: 600; font-size: 10px; color: #6b7280; text-transform: uppercase; display: block; }
+    .edit-label { font-size: 9px; color: #374151; margin-bottom: 3px; display: block; font-weight: 500; }
+    .edit-input { width: 100%; padding: 6px 8px; border: 1px solid #d1d5db; border-radius: 4px; font-size: 11px; margin-bottom: 8px; box-sizing: border-box; }
+    .edit-input:focus { outline: none; border-color: #3b82f6; box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1); }
+    .edit-input-group { display: flex; gap: 6px; margin-bottom: 8px; }
+    .edit-input-group input { flex: 1; padding: 6px 8px; border: 1px solid #d1d5db; border-radius: 4px; font-size: 11px; box-sizing: border-box; }
+    .color-picker-group { margin-bottom: 8px; }
+    .color-picker-label { font-size: 9px; color: #374151; margin-bottom: 4px; display: block; font-weight: 500; }
+    .color-input { width: 100%; height: 32px; border: 2px solid #e5e7eb; border-radius: 4px; cursor: pointer; }
+    .gradient-card {
+      background: linear-gradient(135deg, rgba(255,255,255,0.9) 0%, rgba(255,255,255,0.7) 100%);
+      backdrop-filter: blur(10px);
+    }
+    .stat-card:hover {
+      transform: translateY(-4px);
+      box-shadow: 0 12px 40px rgba(0,0,0,0.15);
+    }
+    .stat-card { transition: all 0.3s ease; }
+    @keyframes fadeInUp {
+      from { opacity: 0; transform: translateY(20px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .animate-in { animation: fadeInUp 0.6s ease forwards; }
+    .animate-delay-1 { animation-delay: 0.1s; }
+    .animate-delay-2 { animation-delay: 0.2s; }
+    .animate-delay-3 { animation-delay: 0.3s; }
+    .animate-delay-4 { animation-delay: 0.4s; }
+  </style>
+  <style>body { box-sizing: border-box; }</style>
+  <script src="/_sdk/data_sdk.js" type="text/javascript"></script>
+  <script src="/_sdk/element_sdk.js" type="text/javascript"></script>
+ </head>
+ <body class="h-full w-full m-0 p-0">
+  <div class="app-wrapper"><!-- Edit Sidebar -->
+   <div class="edit-sidebar">
+    <div class="edit-section" style="background: linear-gradient(135deg, #f0f4ff 0%, #f9f5ff 100%); border-bottom: 2px solid #3b82f6;">
+     <div style="display: flex; align-items: center; justify-content: space-between; padding: 16px;">
+      <h2 style="margin: 0; font-size: 16px; font-weight: 700; color: #1e293b;">⚙️ Editar Dashboard</h2><button id="close-editor-btn" style="background: none; border: none; font-size: 20px; cursor: pointer; color: #6b7280;">✕</button>
+     </div>
+    </div><!-- Header Section -->
+    <div class="edit-section">
+     <div class="edit-section-header active"><span class="edit-section-title">📋 HEADER</span> <span class="edit-section-toggle active">▼</span>
+     </div>
+     <div class="edit-section-content active"><label class="edit-label">Título Principal</label> <input class="edit-input" type="text" id="edit-dashboard-title" placeholder="Título principal"> <label class="edit-label">Subtítulo</label> <input class="edit-input" type="text" id="edit-subtitle" placeholder="Subtítulo"> <label class="edit-label">Rango de Años</label> <input class="edit-input" type="text" id="edit-year" placeholder="Año"> <label class="edit-label">Color Texto Título</label> <input class="color-input" type="color" id="edit-title-color" value="#1f2937"> <label class="edit-label">Color Texto Subtítulo</label> <input class="color-input" type="color" id="edit-subtitle-color" value="#374151">
+     </div>
+    </div><!-- KPI Section -->
+    <div class="edit-section">
+     <div class="edit-section-header"><span class="edit-section-title">📊 KPI CARDS</span> <span class="edit-section-toggle">▼</span>
+     </div>
+     <div class="edit-section-content"><label class="edit-label">Label Partidos</label> <input class="edit-input" type="text" id="edit-kpi-partidos-label" placeholder="Título KPI Partidos"> <label class="edit-label">Femeniles</label> <input class="edit-input" type="text" id="edit-kpi-femeniles" placeholder="Partidos Femeniles"> <label class="edit-label">Varoniles</label> <input class="edit-input" type="text" id="edit-kpi-varoniles" placeholder="Partidos Varoniles"> <label class="edit-label">Label Registros</label> <input class="edit-input" type="text" id="edit-kpi-asistentes-label" placeholder="Título KPI Registros"> <label class="edit-label">Colaboradores</label> <input class="edit-input" type="text" id="edit-kpi-colaboradores" placeholder="Colaboradores"> <label class="edit-label">Clientes</label> <input class="edit-input" type="text" id="edit-kpi-clientes" placeholder="Clientes"> <label class="edit-label">Acompañantes</label> <input class="edit-input" type="text" id="edit-kpi-acompañantes" placeholder="Acompañantes">
+     </div>
+    </div><!-- Colors Section -->
+    <div class="edit-section">
+     <div class="edit-section-header"><span class="edit-section-title">🎨 COLORES GLOBALES</span> <span class="edit-section-toggle">▼</span>
+     </div>
+     <div class="edit-section-content"><label class="color-picker-label">Color Primario (Colaboradores)</label> <input class="color-input" type="color" id="edit-primary-color" value="#2563eb"> <label class="color-picker-label">Color Secundario (Clientes)</label> <input class="color-input" type="color" id="edit-accent1-color" value="#f97316"> <label class="color-picker-label">Color Acompañantes</label> <input class="color-input" type="color" id="edit-accent2-color" value="#ec4899"> <label class="color-picker-label">Color Ocupación</label> <input class="color-input" type="color" id="edit-accent3-color" value="#9333ea">
+     </div>
+    </div><!-- Volumen x Detalle de Empresa Section -->
+    <div class="edit-section">
+     <div class="edit-section-header"><span class="edit-section-title">📊 VOLUMEN x DETALLE</span> <span class="edit-section-toggle">▼</span>
+     </div>
+     <div class="edit-section-content">
+      <div id="clientes-editable-container" class="max-h-48 overflow-y-auto"><!-- Los inputs se generarán dinámicamente aquí -->
+      </div><button id="agregar-cliente-btn" style="width: 100%; margin-top: 6px; padding: 6px 8px; background: #3b82f6; color: white; border: none; border-radius: 4px; cursor: pointer; font-size: 11px; font-weight: 500;">+ Agregar Cliente</button>
+     </div>
+    </div>
+   </div><!-- Main Content Area -->
+   <div class="main-content" style="background: linear-gradient(135deg, #f3f4f6 0%, #e5e7eb 50%, #d1d5db 100%);"><!-- Header -->
+    <header class="px-8 pt-8 pb-4">
+     <div class="max-w-7xl mx-auto">
+      <div class="flex items-center justify-between">
+       <div>
+        <h1 id="dashboard-title" class="text-3xl font-bold mb-2" style="color: #1f2937;">📊 Dashboard Ejecutivo - Suite Corporativa</h1>
+        <p id="subtitle" class="text-lg" style="color: #374151;">Análisis de partidos Apertura y Clausura <span id="year-display" style="color: #2563eb; font-weight: 600;">2025-2026</span></p>
+       </div>
+       <div class="flex items-center gap-4">
+        <div class="px-4 py-2 rounded-full" style="background: rgba(59, 130, 246, 0.2); border: 1px solid rgba(59, 130, 246, 0.3);">
+
+        </div>
+       </div>
+      </div>
+     </div>
+    </header><!-- Main Content -->
+    <main class="px-8 pb-8">
+     <div class="max-w-7xl mx-auto space-y-6"><!-- KPI Cards Row -->
+      <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4"><!-- Total Partidos -->
+       <div class="stat-card gradient-card rounded-2xl p-6 opacity-0 animate-in animate-delay-1">
+        <div class="flex items-start justify-between">
+         <div>
+          <p id="kpi-partidos-label" class="text-gray-500 text-sm font-medium mb-1">Total Partidos 2025-2026</p>
+          <p id="kpi-partidos-value" class="text-4xl font-bold" style="color: #2563eb;">32</p>
+          <p class="text-xs text-gray-400 mt-2">Eventos realizados</p>
+         </div>
+         <div class="w-12 h-12 rounded-xl flex items-center justify-center bg-blue-100">
+          <span class="text-2xl">⚽</span>
+         </div>
+        </div>
+        <div class="mt-4 pt-4 border-t border-gray-100 space-y-2">
+         <div class="flex items-center justify-between text-xs">
+          <span class="text-gray-600">👩 Femeniles</span> <span id="kpi-femeniles" class="font-bold" style="color: #ec4899;">14</span>
+         </div>
+         <div class="flex items-center justify-between text-xs">
+          <span class="text-gray-600">👨 Varoniles</span> <span id="kpi-varoniles" class="font-bold" style="color: #2563eb;">18</span>
+         </div>
+        </div>
+       </div><!-- Total Registros -->
+       <div class="stat-card gradient-card rounded-2xl p-6 opacity-0 animate-in animate-delay-2">
+        <div class="flex items-start justify-between">
+         <div>
+          <p id="kpi-asistentes-label" class="text-gray-500 text-sm font-medium mb-1">Total Registros</p>
+          <p id="kpi-asistentes-value" class="text-4xl font-bold" style="color: #f97316;">383</p>
+          <p class="text-xs text-gray-400 mt-2">Promedio: 11.9/evento</p>
+         </div>
+         <div class="w-12 h-12 rounded-xl flex items-center justify-center" style="background: rgba(249, 115, 22, 0.2);">
+          <span class="text-2xl">👥</span>
+         </div>
+        </div>
+        <div class="mt-4 pt-4 border-t border-gray-100 space-y-2">
+         <div class="flex items-center justify-between text-xs">
+          <span class="text-gray-600">🤝 Colaboradores</span> <span id="kpi-colaboradores" class="font-bold" style="color: #2563eb;">215</span>
+         </div>
+         <div class="flex items-center justify-between text-xs">
+          <span class="text-gray-600">🏢 Clientes</span> <span id="kpi-clientes" class="font-bold" style="color: #f97316;">62</span>
+         </div>
+         <div class="flex items-center justify-between text-xs">
+          <span class="text-gray-600">👫 Acompañantes</span> <span id="kpi-acompañantes" class="font-bold" style="color: #ec4899;">43</span>
+         </div>
+        </div>
+       </div><!-- Ocupación Promedio -->
+       <div class="stat-card gradient-card rounded-2xl p-6 opacity-0 animate-in animate-delay-3">
+        <div class="flex items-start justify-between">
+         <div>
+          <p id="kpi-ocupacion-label" class="text-gray-500 text-sm font-medium mb-1">Ocupación Promedio</p>
+          <p id="kpi-ocupacion-value" class="text-4xl font-bold" style="color: #9333ea;">70%</p>
+          <p class="text-xs text-gray-400 mt-2">383 de 544 espacios</p>
+         </div>
+         <div class="w-12 h-12 rounded-xl flex items-center justify-center" style="background: rgba(147, 51, 234, 0.2);">
+          <span class="text-2xl">📈</span>
+         </div>
+        </div>
+        <div class="mt-4 pt-4 border-t border-gray-100 space-y-2">
+         <div class="text-xs">
+          <div class="flex items-center justify-between mb-1">
+           <span class="text-gray-600">2025</span> <span id="ocupacion-2025-pct" class="font-bold text-gray-800">73%</span>
+          </div>
+          <div class="w-full bg-gray-200 rounded-full h-1.5">
+           <div id="ocupacion-2025-bar" class="h-1.5 rounded-full" style="background: #9333ea; width: 73%;"></div>
+          </div>
+         </div>
+         <div class="text-xs">
+          <div class="flex items-center justify-between mb-1">
+           <span class="text-gray-600">2026</span> <span id="ocupacion-2026-pct" class="font-bold text-gray-800">67%</span>
+          </div>
+          <div class="w-full bg-gray-200 rounded-full h-1.5">
+           <div id="ocupacion-2026-bar" class="h-1.5 rounded-full" style="background: #f97316; width: 67%;"></div>
+          </div>
+         </div>
+        </div>
+       </div><!-- Capacidad por Período -->
+       <div class="stat-card gradient-card rounded-2xl p-6 opacity-0 animate-in animate-delay-4">
+        <div class="flex items-start justify-between">
+         <div>
+          <p id="kpi-capacidad-label" class="text-gray-500 text-sm font-medium mb-1">Capacidad Total</p>
+          <p id="kpi-capacidad-value" class="text-4xl font-bold" style="color: #ec4899;">544</p>
+          <p class="text-xs text-gray-400 mt-2">Espacios disponibles</p>
+         </div>
+         <div class="w-12 h-12 rounded-xl flex items-center justify-center" style="background: rgba(236, 72, 153, 0.2);">
+          <span class="text-2xl">🎯</span>
+         </div>
+        </div>
+        <div class="mt-4 pt-4 border-t border-gray-100 space-y-2">
+         <div class="flex items-center justify-between text-xs">
+          <span class="text-gray-600">2025 (21 partidos)</span> <span id="kpi-capacidad-2025" class="font-bold" style="color: #2563eb;">336</span>
+         </div>
+         <div class="flex items-center justify-between text-xs">
+          <span class="text-gray-600">2026 (11 partidos)</span> <span id="kpi-capacidad-2026" class="font-bold" style="color: #f97316;">176</span>
+         </div>
+        </div>
+       </div>
+      </div><!-- Charts Row -->
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-6"><!-- Distribución de Registros por Tipo -->
+       <div class="gradient-card rounded-2xl p-6">
+        <h3 id="chart-composicion-title" class="text-lg font-semibold mb-4" style="color: #1f2937;">Distribución de Registros 2025-2026</h3>
+        <div class="flex items-center gap-6">
+         <div class="w-48 h-48">
+          <canvas id="composicionChart"></canvas>
+         </div>
+         <div class="flex-1 space-y-3">
+          <div class="flex items-center justify-between p-3 rounded-xl" style="background: rgba(37, 99, 235, 0.1); border: 1px solid rgba(37, 99, 235, 0.3);">
+           <div class="flex items-center gap-3">
+            <div class="w-3 h-3 rounded-full" style="background: #2563eb;"></div><span class="text-gray-700 font-medium">🤝 Colaboradores</span>
+           </div>
+           <div class="text-right">
+            <span class="font-bold text-gray-800">215</span> <span class="text-gray-400 text-sm ml-1">(56.1%)</span>
+           </div>
+          </div>
+          <div class="flex items-center justify-between p-3 rounded-xl" style="background: rgba(249, 115, 22, 0.1); border: 1px solid rgba(249, 115, 22, 0.3);">
+           <div class="flex items-center gap-3">
+            <div class="w-3 h-3 rounded-full" style="background: #f97316;"></div><span class="text-gray-700 font-medium">🏢 Clientes</span>
+           </div>
+           <div class="text-right">
+            <span class="font-bold text-gray-800">125</span> <span class="text-gray-400 text-sm ml-1">(32.6%)</span>
+           </div>
+          </div>
+          <div class="flex items-center justify-between p-3 rounded-xl" style="background: rgba(236, 72, 153, 0.1); border: 1px solid rgba(236, 72, 153, 0.3);">
+           <div class="flex items-center gap-3">
+            <div class="w-3 h-3 rounded-full" style="background: #ec4899;"></div><span class="text-gray-700 font-medium">👫 Acompañantes</span>
+           </div>
+           <div class="text-right">
+            <span class="font-bold text-gray-800">43</span> <span class="text-gray-400 text-sm ml-1">(11.2%)</span>
+           </div>
+          </div>
+         </div>
+        </div>
+       </div><!-- Uso Interno por Área -->
+       <div class="gradient-card rounded-2xl p-6">
+        <h3 id="chart-uso-interno-title" class="text-lg font-semibold mb-4" style="color: #1f2937;">Uso Interno por Área (Acumulado 2025-2026)</h3>
+        <div class="h-64">
+         <canvas id="usoInternoChart"></canvas>
+        </div>
+       </div>
+      </div><!-- Volumen x Detalle de Empresa - CARDS CON DATOS -->
+      <div class="gradient-card rounded-2xl p-6">
+       <div class="flex items-center justify-between mb-6">
+        <div>
+         <h3 id="volumen-title" class="text-lg font-semibold" style="color: #1f2937;">📊 Volumen x Detalle de Empresa - Acumulado 2025-2026</h3>
+         <p id="volumen-subtitle" class="text-sm text-gray-500 mt-1">Cliente | Veces de Asistencia | Volumen por Compra | (ordenado por # asistencias)</p>
+        </div>
+        <div class="px-4 py-2 rounded-full" style="background: rgba(249, 115, 22, 0.2);">
+         <span class="font-bold" style="color: #f97316;">62 Registros</span>
+        </div>
+       </div>
+       <div class="space-y-3 max-h-96 overflow-y-auto pr-2" id="volumen-clientes-container"><!-- Los cards se generarán dinámicamente aquí -->
+       </div><!-- Footer -->
+       <div class="gradient-card rounded-2xl p-4 text-center mt-8">
+       </div>
+      </div>
+     </div>
+    </main>
+   </div>
+  </div><button id="toggle-editor-btn" class="toggle-editor-btn show">⚙️</button>
+  <script>
+    let composicionChart, usoInternoChart;
+    let clientesData = [
+      { nombre: 'Steel Warehouse', asistencias: 8, volumenPorCompra: 'OKT' },
+      { nombre: 'Prolamsa', asistencias: 7, volumenPorCompra: '136KT' },
+      { nombre: 'Láminas del Norte', asistencias: 7, volumenPorCompra: '0KT' },
+      { nombre: 'Fortacero', asistencias: 4, volumenPorCompra: '30KT' },
+      { nombre: 'Galvaprime', asistencias: 4, volumenPorCompra: '4KT' },
+      { nombre: 'Stucki de México', asistencias: 3, volumenPorCompra: '2KT' },
+      { nombre: 'Nacional Ferretera', asistencias: 3, volumenPorCompra: '7.4KT' },
+      { nombre: 'Qualisteel', asistencias: 3, volumenPorCompra: '3KT' },
+      { nombre: 'ABX', asistencias: 3, volumenPorCompra: '26KT' },
+      { nombre: 'Steel Park', asistencias: 2, volumenPorCompra: '9KT' },
+      { nombre: 'Double Steel', asistencias: 1, volumenPorCompra: '0KT' },
+      { nombre: 'Aceros Innova', asistencias: 1, volumenPorCompra: '0KT' },
+      { nombre: 'Ditassa', asistencias: 1, volumenPorCompra: '0KT' },
+      { nombre: 'Lámina y Placa', asistencias: 1, volumenPorCompra: '26KT' },
+      { nombre: 'Papalotes Felizardo', asistencias: 1, volumenPorCompra: '43' },
+      { nombre: 'Ladesa', asistencias: 1, volumenPorCompra: '3KT' },
+      { nombre: 'Mas Construcción', asistencias: 1, volumenPorCompra: '0KT' },
+      { nombre: 'BR Taller', asistencias: 1, volumenPorCompra: '7KT' }
+    ];
+
+    const colores = ['#f97316', '#2563eb', '#9333ea', '#ec4899', '#06b6d4', '#8b5cf6', '#f59e0b', '#14b8a6', '#10b981', '#3b82f6', '#6366f1', '#a855f7', '#dc2626', '#ea580c', '#be185d', '#7c2d12', '#6b7280', '#4b5563'];
+
+    function hexToRgb(hex) {
+      const result = /^#?([a-f\d]{2})([a-f\d]{2})([a-f\d]{2})$/i.exec(hex);
+      return result ? [parseInt(result[1], 16), parseInt(result[2], 16), parseInt(result[3], 16)] : [0, 0, 0];
+    }
+
+    function adjustColor(color, amount) {
+      const rgb = hexToRgb(color);
+      const r = Math.max(0, Math.min(255, rgb[0] + amount));
+      const g = Math.max(0, Math.min(255, rgb[1] + amount));
+      const b = Math.max(0, Math.min(255, rgb[2] + amount));
+      return `rgb(${r}, ${g}, ${b})`;
+    }
+
+    function renderizarClientesVolumen() {
+      const container = document.getElementById('volumen-clientes-container');
+      container.innerHTML = '';
+      
+      const datosOrdenados = [...clientesData].sort((a, b) => b.asistencias - a.asistencias);
+      
+      datosOrdenados.forEach((cliente, idx) => {
+        const volumenTotal = cliente.volumenPorCompra === 'x' ? 'x' : (cliente.asistencias * parseInt(cliente.volumenPorCompra) || 0);
+        const color = colores[idx % colores.length];
+        
+        const card = document.createElement('div');
+        card.className = 'group p-4 rounded-xl border-2 hover:shadow-lg transition-all cursor-pointer';
+        card.style.borderColor = color;
+        card.style.background = `linear-gradient(to right, rgba(${hexToRgb(color).join(',')}, 0.05), transparent)`;
+        
+        card.innerHTML = `
+          <div class="flex items-center justify-between mb-3">
+            <div class="flex items-center gap-3">
+              <div class="w-10 h-10 rounded-lg text-white flex items-center justify-center font-bold text-lg shadow-lg" style="background: linear-gradient(to br, ${color}, ${adjustColor(color, -30)});">
+                ${idx + 1}
+              </div>
+              <div>
+                <h4 class="font-semibold text-gray-800">${cliente.nombre}</h4>
+                <p class="text-sm text-gray-500">${cliente.asistencias} asistencias</p>
+              </div>
+            </div>
+            <div class="text-right">
+              <p class="text-2xl font-bold" style="color: ${color};">${cliente.volumenPorCompra}</p>
+              <p class="text-xs text-gray-500">Volumen/compra</p>
+            </div>
+          </div>
+          <div class="flex items-center gap-2 pt-3 border-t border-gray-200">
+            <div class="flex-1">
+            </div>
+            <div class="flex-1 text-right">
+                <div class="h-full rounded-full" style="background: ${color}; width: ${(cliente.asistencias / datosOrdenados[0].asistencias * 100)}%;"></div>
+              </div>
+            </div>
+          </div>
+        `;
+        container.appendChild(card);
+      });
+    }
+
+    function renderizarClientesEditables() {
+      const container = document.getElementById('clientes-editable-container');
+      container.innerHTML = '';
+      
+      clientesData.forEach((cliente, idx) => {
+        const div = document.createElement('div');
+        div.className = 'p-2 bg-gray-50 rounded-lg border border-gray-200 mb-2';
+        div.innerHTML = `
+          <div style="display: grid; grid-template-columns: 1.5fr 0.8fr 0.5fr; gap: 4px;">
+            <input type="text" placeholder="Cliente" value="${cliente.nombre}" data-field="nombre" data-index="${idx}" class="edit-input" style="font-size: 10px; margin-bottom: 0; padding: 4px 6px;">
+            <input type="number" placeholder="Asist." value="${cliente.asistencias}" data-field="asistencias" data-index="${idx}" class="edit-input" style="font-size: 10px; margin-bottom: 0; padding: 4px 6px;">
+            <input type="text" placeholder="Vol." value="${cliente.volumenPorCompra}" data-field="volumenPorCompra" data-index="${idx}" class="edit-input" style="font-size: 10px; margin-bottom: 0; padding: 4px 6px;">
+          </div>
+          <button class="eliminar-cliente-btn" data-index="${idx}" style="width: 100%; padding: 4px; margin-top: 4px; background: #dc2626; color: white; border: none; border-radius: 3px; cursor: pointer; font-size: 10px; font-weight: 500;">✕ Eliminar</button>
+        `;
+        container.appendChild(div);
+      });
+
+      document.querySelectorAll('[data-field]').forEach(input => {
+        input.addEventListener('input', (e) => {
+          const idx = parseInt(e.target.dataset.index);
+          const field = e.target.dataset.field;
+          clientesData[idx][field] = field === 'asistencias' ? parseInt(e.target.value) || 0 : e.target.value;
+          renderizarClientesVolumen();
+        });
+      });
+
+      document.querySelectorAll('.eliminar-cliente-btn').forEach(btn => {
+        btn.addEventListener('click', (e) => {
+          const idx = parseInt(e.target.dataset.index);
+          clientesData.splice(idx, 1);
+          renderizarClientesEditables();
+          renderizarClientesVolumen();
+        });
+      });
+    }
+
+    document.getElementById('agregar-cliente-btn').addEventListener('click', () => {
+      clientesData.push({ nombre: 'Nuevo Cliente', asistencias: 0, volumenPorCompra: 'x' });
+      renderizarClientesEditables();
+      renderizarClientesVolumen();
+    });
+
+    function initializeInputs() {
+      document.getElementById('edit-dashboard-title').value = document.getElementById('dashboard-title').textContent.replace('📊 ', '');
+      document.getElementById('edit-subtitle').value = document.getElementById('subtitle').textContent.split(' Análisis')[0];
+      document.getElementById('edit-year').value = document.getElementById('year-display').textContent;
+      document.getElementById('edit-kpi-partidos-label').value = document.getElementById('kpi-partidos-label').textContent;
+      document.getElementById('edit-kpi-femeniles').value = document.getElementById('kpi-femeniles').textContent;
+      document.getElementById('edit-kpi-varoniles').value = document.getElementById('kpi-varoniles').textContent;
+      document.getElementById('edit-kpi-asistentes-label').value = document.getElementById('kpi-asistentes-label').textContent;
+      document.getElementById('edit-kpi-colaboradores').value = document.getElementById('kpi-colaboradores').textContent;
+      document.getElementById('edit-kpi-clientes').value = document.getElementById('kpi-clientes').textContent;
+      document.getElementById('edit-kpi-acompañantes').value = document.getElementById('kpi-acompañantes').textContent;
+    }
+
+    function setupTextListeners() {
+      document.getElementById('edit-dashboard-title').addEventListener('input', (e) => {
+        document.getElementById('dashboard-title').textContent = '📊 ' + e.target.value;
+      });
+      document.getElementById('edit-subtitle').addEventListener('input', (e) => {
+        const year = document.getElementById('edit-year').value;
+        document.getElementById('subtitle').innerHTML = e.target.value + ' Análisis de partidos Apertura y Clausura <span id="year-display" style="color: #2563eb; font-weight: 600;">' + year + '</span>';
+      });
+      document.getElementById('edit-year').addEventListener('input', (e) => {
+        document.getElementById('year-display').textContent = e.target.value;
+      });
+      document.getElementById('edit-kpi-partidos-label').addEventListener('input', (e) => {
+        document.getElementById('kpi-partidos-label').textContent = e.target.value;
+      });
+      document.getElementById('edit-kpi-femeniles').addEventListener('input', (e) => {
+        document.getElementById('kpi-femeniles').textContent = e.target.value;
+      });
+      document.getElementById('edit-kpi-varoniles').addEventListener('input', (e) => {
+        document.getElementById('kpi-varoniles').textContent = e.target.value;
+      });
+      document.getElementById('edit-kpi-asistentes-label').addEventListener('input', (e) => {
+        document.getElementById('kpi-asistentes-label').textContent = e.target.value;
+      });
+      document.getElementById('edit-kpi-colaboradores').addEventListener('input', (e) => {
+        document.getElementById('kpi-colaboradores').textContent = e.target.value;
+      });
+      document.getElementById('edit-kpi-clientes').addEventListener('input', (e) => {
+        document.getElementById('kpi-clientes').textContent = e.target.value;
+      });
+      document.getElementById('edit-kpi-acompañantes').addEventListener('input', (e) => {
+        document.getElementById('kpi-acompañantes').textContent = e.target.value;
+      });
+    }
+
+    function setupTextColorListeners() {
+      document.getElementById('edit-title-color').addEventListener('input', (e) => {
+        document.getElementById('dashboard-title').style.color = e.target.value;
+      });
+      document.getElementById('edit-subtitle-color').addEventListener('input', (e) => {
+        document.getElementById('subtitle').style.color = e.target.value;
+      });
+    }
+
+    function setupColorListeners() {
+      document.getElementById('edit-primary-color').addEventListener('input', (e) => {
+        updateChartColors();
+      });
+      document.getElementById('edit-accent1-color').addEventListener('input', (e) => {
+        updateChartColors();
+      });
+      document.getElementById('edit-accent2-color').addEventListener('input', (e) => {
+        updateChartColors();
+      });
+      document.getElementById('edit-accent3-color').addEventListener('input', (e) => {
+        updateChartColors();
+      });
+    }
+
+    function updateChartColors() {
+      const primaryColor = document.getElementById('edit-primary-color').value;
+      const accent1Color = document.getElementById('edit-accent1-color').value;
+      const accent2Color = document.getElementById('edit-accent2-color').value;
+      const accent3Color = document.getElementById('edit-accent3-color').value;
+
+      if (composicionChart) {
+        composicionChart.data.datasets[0].backgroundColor = [primaryColor, accent1Color, accent2Color];
+        composicionChart.update();
+      }
+
+      if (usoInternoChart) {
+        usoInternoChart.data.datasets[0].backgroundColor = [
+          primaryColor, accent1Color, accent3Color, accent2Color,
+          '#6B7280', '#9CA3AF', primaryColor, accent1Color
+        ];
+        usoInternoChart.update();
+      }
+    }
+
+    function initCharts() {
+      const primaryColor = document.getElementById('edit-primary-color').value;
+      const accent1Color = document.getElementById('edit-accent1-color').value;
+      const accent2Color = document.getElementById('edit-accent2-color').value;
+      const accent3Color = document.getElementById('edit-accent3-color').value;
+
+      const composicionCtx = document.getElementById('composicionChart').getContext('2d');
+      if (composicionChart) composicionChart.destroy();
+      composicionChart = new Chart(composicionCtx, {
+        type: 'doughnut',
+        data: {
+          labels: ['🤝 Colaboradores', '🏢 Clientes', '👫 Acompañantes'],
+          datasets: [{
+            data: [215, 125, 43],
+            backgroundColor: [primaryColor, accent1Color, accent2Color],
+            borderWidth: 0,
+            hoverOffset: 8
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: true,
+          cutout: '65%',
+          plugins: { legend: { display: false } }
+        }
+      });
+
+      const usoInternoCtx = document.getElementById('usoInternoChart').getContext('2d');
+      if (usoInternoChart) usoInternoChart.destroy();
+      usoInternoChart = new Chart(usoInternoCtx, {
+        type: 'bar',
+        data: {
+          labels: ['Supply Chain', 'Comercial', 'Comercio Exterior', 'CEO', 'Finanzas', 'Compras', 'Legal', 'Forensic'],
+          datasets: [{
+            label: 'Interacciones',
+            data: [66, 74, 6, 6, 5, 5, 2, 2],
+            backgroundColor: [
+              primaryColor, accent1Color, accent3Color, accent2Color,
+              '#6B7280', '#9CA3AF', primaryColor, accent1Color
+            ],
+            borderRadius: 8,
+            borderSkipped: false
+          }]
+        },
+        options: {
+          indexAxis: 'y',
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: { display: false } },
+          scales: {
+            x: { grid: { display: false }, ticks: { color: '#6b7280' } },
+            y: { grid: { display: false }, ticks: { color: '#374151', font: { weight: 500 } } }
+          }
+        }
+      });
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+      initializeInputs();
+      setupTextListeners();
+      setupTextColorListeners();
+      setupColorListeners();
+      renderizarClientesVolumen();
+      renderizarClientesEditables();
+      initCharts();
+
+      document.querySelectorAll('.edit-section-header').forEach(header => {
+        header.addEventListener('click', () => {
+          const content = header.nextElementSibling;
+          const toggle = header.querySelector('.edit-section-toggle');
+          
+          header.classList.toggle('active');
+          toggle.classList.toggle('active');
+          content.classList.toggle('active');
+        });
+      });
+
+      const editSidebar = document.querySelector('.edit-sidebar');
+      const closeEditorBtn = document.getElementById('close-editor-btn');
+      const toggleEditorBtn = document.getElementById('toggle-editor-btn');
+
+      closeEditorBtn.addEventListener('click', () => {
+        editSidebar.classList.add('hidden');
+        toggleEditorBtn.classList.add('show');
+      });
+
+      toggleEditorBtn.addEventListener('click', () => {
+        editSidebar.classList.remove('hidden');
+        toggleEditorBtn.classList.remove('show');
+      });
+    });
+  </script>
+ <script>(function(){function c(){var b=a.contentDocument||a.contentWindow.document;if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'9d72ab7cb16420aa',t:'MTc3MjY0NjA2Ni4wMDAwMDA='};var a=document.createElement('script');a.nonce='';a.src='/cdn-cgi/challenge-platform/scripts/jsd/main.js';document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+</html>
